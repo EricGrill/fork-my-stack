@@ -44,20 +44,28 @@ cd ~/Development
 git clone https://github.com/YOUR_USERNAME/fork-my-stack.git
 cd fork-my-stack
 
-# 2) Run setup script
+# 2) Create the workspace and a schema-valid starter config
 chmod +x setup.sh
 ./setup.sh
 
-# 3) Edit config (models, channels, MCP servers, keys)
-$EDITOR ~/.openclaw/config/gateway.yaml
+# 3) Configure models, channels, and gateway auth
+openclaw onboard
 
-# 4) Start OpenClaw
-openclaw gateway start
-openclaw gateway status
+# 4) Start the gateway in the foreground
+openclaw gateway run
 
-# 6) Validate
-openclaw help
+# 5) In another terminal, validate config and gateway health
+openclaw config validate
+openclaw doctor
+openclaw gateway status --require-rpc
+openclaw health
 ```
+
+The setup script copies the repository's `config/openclaw.json` to the active path reported by `openclaw config file`, defaulting to `~/.openclaw/openclaw.json`. It keeps an existing config unchanged. Onboarding generates gateway authentication and can also configure an installed service.
+
+To use an OS-managed service instead of a foreground process, use `openclaw gateway install`, `openclaw gateway restart`, `openclaw gateway status --require-rpc`, and `openclaw gateway stop`.
+
+Compatibility: this quick start and `config/openclaw.json` are validated with OpenClaw 2026.11.11. Other versions are not covered; run `openclaw config schema` to inspect the schema for your installed version.
 
 If using local inference, set up Ollama via [`guides/ollama-setup.md`](guides/ollama-setup.md).
 
@@ -89,8 +97,8 @@ You (any device) → Channels (WhatsApp/Telegram/Slack/Discord) → OpenClaw Gat
 | `LICENSE` | File | MIT license |
 | `.gitignore` | File | Git ignore rules |
 | `assets/` | Directory | README images (banner + architecture) |
-| `config/` | Directory | OpenClaw gateway config templates |
-| `config/gateway-template.yaml` | File | Starter gateway config |
+| `config/` | Directory | OpenClaw config examples |
+| `config/openclaw.json` | File | Minimal JSON5 starter config |
 | `workspace/` | Directory | Assistant identity, memory, and operating docs |
 | `workspace/AGENTS.md` | File | Global operating rules and routing policy |
 | `workspace/SOUL.md` | File | Assistant personality and behavior profile |

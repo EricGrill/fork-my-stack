@@ -8,82 +8,52 @@ Before touching channel config, I verify:
 - I know who owns each platform account
 Quick commands:
 ```bash
-openclaw gateway status
-openclaw gateway restart
+openclaw config validate
+openclaw gateway status --require-rpc
 ```
+If the gateway is not running, start it with `openclaw gateway run`.
 ## Where Configuration Goes
-Most installs keep channel configuration in gateway config files.
-Common locations:
-- `config/gateway.json`
-- `~/.openclaw/config/gateway.json`
-- Environment specific files under `config/environments/`
-I store secrets in env vars, not committed JSON.
+Run `openclaw onboard` for first-time setup, then `openclaw channels add` for guided channel configuration.
+OpenClaw reads JSON5 from the active path reported by `openclaw config file`, normally `~/.openclaw/openclaw.json`.
+I store secrets in env vars or secret references, not committed JSON5.
 ## Generic Config Pattern
-```json
+Merge channel settings into the existing config instead of replacing unrelated settings.
+```json5
 {
-  "channels": {
-    "telegram": {
-      "enabled": true,
-      "botToken": "${TELEGRAM_BOT_TOKEN}",
-      "defaultChatId": "${TELEGRAM_CHAT_ID}"
+  channels: {
+    telegram: {
+      enabled: true,
+      botToken: "${TELEGRAM_BOT_TOKEN}",
+      defaultTo: "${TELEGRAM_CHAT_ID}",
     },
-    "discord": {
-      "enabled": false
-    }
-  }
+    discord: {
+      enabled: false,
+    },
+  },
 }
 ```
 ## WhatsApp
-I usually choose between two approaches.
-### Business API Path
-Credentials I need:
-- Meta app credentials
-- WhatsApp Business Account details
-- Phone Number ID
-- Access token
-- Webhook verify token
-Gateway config area:
-- `channels.whatsapp`
+The built-in WhatsApp flow links an account through QR pairing.
+Run:
+```bash
+openclaw channels login --channel whatsapp
+```
+Then restrict who can message the bot through `channels.whatsapp.allowFrom` in the active config.
 Example:
-```json
+```json5
 {
-  "channels": {
-    "whatsapp": {
-      "enabled": true,
-      "provider": "meta-business-api",
-      "phoneNumberId": "${WA_PHONE_NUMBER_ID}",
-      "accessToken": "${WA_ACCESS_TOKEN}",
-      "webhookVerifyToken": "${WA_WEBHOOK_VERIFY_TOKEN}"
-    }
-  }
+  channels: {
+    whatsapp: {
+      enabled: true,
+      allowFrom: ["+15555550123"],
+    },
+  },
 }
 ```
 Practical tips:
-- Test webhook challenge response first
-- Pre approve message templates for production sends
-- Track token rotation and expiry in ops notes
-### Unofficial Bridge Path
-Credentials I need:
-- Usually none at first
-- Session state generated through QR pairing
-Gateway config area:
-- `channels.whatsapp` with bridge provider
-Example:
-```json
-{
-  "channels": {
-    "whatsapp": {
-      "enabled": true,
-      "provider": "bridge",
-      "sessionPath": "./data/whatsapp-session"
-    }
-  }
-}
-```
-Practical tips:
-- Persist session data on durable storage
-- Expect occasional re pairing
-- Monitor bridge health closely
+- Persist OpenClaw state on durable storage
+- Expect occasional re-pairing
+- Run `openclaw channels status --probe` after setup
 ## Telegram
 Telegram is fast to set up and reliable for bot notifications.
 Credentials I need:
@@ -97,16 +67,16 @@ How I collect them:
 Gateway config area:
 - `channels.telegram`
 Example:
-```json
+```json5
 {
-  "channels": {
-    "telegram": {
-      "enabled": true,
-      "botToken": "${TELEGRAM_BOT_TOKEN}",
-      "defaultChatId": "${TELEGRAM_CHAT_ID}",
-      "parseMode": "Markdown"
-    }
-  }
+  channels: {
+    telegram: {
+      enabled: true,
+      botToken: "${TELEGRAM_BOT_TOKEN}",
+      defaultTo: "${TELEGRAM_CHAT_ID}",
+      dmPolicy: "pairing",
+    },
+  },
 }
 ```
 Practical tips:
@@ -128,16 +98,16 @@ Credentials I need:
 Gateway config area:
 - `channels.discord`
 Example:
-```json
+```json5
 {
-  "channels": {
-    "discord": {
-      "enabled": true,
-      "botToken": "${DISCORD_BOT_TOKEN}",
-      "guildId": "${DISCORD_GUILD_ID}",
-      "defaultChannelId": "${DISCORD_CHANNEL_ID}"
-    }
-  }
+  channels: {
+    discord: {
+      enabled: true,
+      token: "${DISCORD_BOT_TOKEN}",
+      defaultTo: "${DISCORD_CHANNEL_ID}",
+      groupPolicy: "allowlist",
+    },
+  },
 }
 ```
 Practical tips:
@@ -154,16 +124,18 @@ Credentials I need:
 Gateway config area:
 - `channels.slack`
 Example:
-```json
+```json5
 {
-  "channels": {
-    "slack": {
-      "enabled": true,
-      "botToken": "${SLACK_BOT_TOKEN}",
-      "signingSecret": "${SLACK_SIGNING_SECRET}",
-      "defaultChannel": "${SLACK_CHANNEL_ID}"
-    }
-  }
+  channels: {
+    slack: {
+      enabled: true,
+      mode: "socket",
+      botToken: "${SLACK_BOT_TOKEN}",
+      appToken: "${SLACK_APP_TOKEN}",
+      signingSecret: "${SLACK_SIGNING_SECRET}",
+      defaultTo: "${SLACK_CHANNEL_ID}",
+    },
+  },
 }
 ```
 Practical tips:
@@ -184,11 +156,9 @@ DISCORD_BOT_TOKEN=...
 DISCORD_GUILD_ID=...
 DISCORD_CHANNEL_ID=...
 SLACK_BOT_TOKEN=...
+SLACK_APP_TOKEN=...
 SLACK_SIGNING_SECRET=...
 SLACK_CHANNEL_ID=...
-WA_PHONE_NUMBER_ID=...
-WA_ACCESS_TOKEN=...
-WA_WEBHOOK_VERIFY_TOKEN=...
 ```
 ## Quick Validation Matrix
 After setup I test:

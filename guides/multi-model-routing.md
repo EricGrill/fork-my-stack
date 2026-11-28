@@ -77,24 +77,36 @@ I like policy before config.
 - cron and repetitive background jobs default to local model
 - escalation exists when confidence is low
 
-### Policy in config style
+### Policy in OpenClaw config
 
-```yaml
-models:
-  default_model: anthropic/claude-opus-4-6
+Merge this JSON5 into the active file reported by `openclaw config file`, normally `~/.openclaw/openclaw.json`.
 
-  routing:
-    main_session: anthropic/claude-opus-4-6
-    subagents: openai-codex/gpt-5.3-codex
-
-    cheap_background: ollama/phi4:14b
-    balanced_local: ollama/gemma3:27b
-    deep_local: ollama/qwen3:30b
-
-    fallback_frontier: openai/gpt-4.1
+```json5
+{
+  agents: {
+    ownership: "explicit",
+    defaults: {
+      model: {
+        primary: "anthropic/claude-opus-4-6",
+        fallbacks: ["openai/gpt-4.1"],
+      },
+    },
+    entries: {
+      coding: {
+        model: "openai-codex/gpt-5.3-codex",
+      },
+      background: {
+        model: {
+          primary: "ollama/phi4:14b",
+          fallbacks: ["ollama/gemma3:27b", "ollama/qwen3:30b"],
+        },
+      },
+    },
+  },
+}
 ```
 
-Use your own provider names as needed.
+Use your own provider names as needed, then run `openclaw config validate`.
 
 ## Workload matrix I actually use
 
@@ -113,9 +125,9 @@ If you want to keep cost under control, this table matters more than any single 
 
 ## Routing pattern 1: strict role-based routing
 
-This is the easiest pattern to maintain.
+This is the easiest pattern to maintain. The following is policy pseudocode, not an OpenClaw config block.
 
-```yaml
+```text
 routingPolicies:
   - name: main-chat
     match:
@@ -138,9 +150,9 @@ Use this when you want deterministic behavior.
 
 ## Routing pattern 2: budget-aware escalation
 
-I use this when I want the cheapest acceptable model first.
+I use this when I want the cheapest acceptable model first. This policy pseudocode is not an OpenClaw config block.
 
-```yaml
+```text
 routingPolicies:
   - name: recurring-low-risk
     match:
@@ -159,9 +171,9 @@ Interpretation:
 
 ## Routing pattern 3: latency-sensitive local lane
 
-Some tasks care more about speed than depth.
+Some tasks care more about speed than depth. This policy pseudocode is not an OpenClaw config block.
 
-```yaml
+```text
 routingPolicies:
   - name: fast-monitoring
     match:
@@ -288,33 +300,43 @@ That makes routing tuning straightforward.
 
 ## Example OpenClaw config starter
 
-```yaml
-gateway:
-  name: fork-my-stack
+Use `openclaw onboard` to configure provider credentials, then merge model selections into `~/.openclaw/openclaw.json` or the alternate active path reported by `openclaw config file`.
 
-models:
-  providers:
-    anthropic:
-      type: anthropic
-      apiKey: ${ANTHROPIC_API_KEY}
-    openai:
-      type: openai
-      apiKey: ${OPENAI_API_KEY}
-    ollama:
-      type: ollama
-      baseUrl: http://your-server-ip:11434
-
-  default_model: anthropic/claude-opus-4-6
-
-  routing:
-    main_session: anthropic/claude-opus-4-6
-    subagents: openai-codex/gpt-5.3-codex
-    cheap_background: ollama/phi4:14b
-    balanced_local: ollama/gemma3:27b
-    deep_local: ollama/qwen3:30b
+```json5
+{
+  models: {
+    providers: {
+      ollama: {
+        baseUrl: "http://your-server-ip:11434",
+        api: "ollama",
+        models: [],
+      },
+    },
+  },
+  agents: {
+    ownership: "explicit",
+    defaults: {
+      model: {
+        primary: "anthropic/claude-opus-4-6",
+        fallbacks: ["openai/gpt-4.1"],
+      },
+    },
+    entries: {
+      coding: {
+        model: "openai-codex/gpt-5.3-codex",
+      },
+      background: {
+        model: {
+          primary: "ollama/phi4:14b",
+          fallbacks: ["ollama/gemma3:27b", "ollama/qwen3:30b"],
+        },
+      },
+    },
+  },
+}
 ```
 
-This is enough to get useful routing on day one.
+Run `openclaw config validate` to check the result. This is enough to get useful routing on day one.
 
 ## Example task-to-model map file
 
