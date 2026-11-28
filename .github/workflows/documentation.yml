@@ -1,0 +1,30 @@
+name: Documentation
+
+on:
+  pull_request:
+    paths:
+      - .env.example
+      - config/openclaw.json
+      - guides/**
+      - scripts/check-env-example.sh
+      - .github/workflows/documentation.yml
+  push:
+    branches:
+      - main
+    paths:
+      - .env.example
+      - config/openclaw.json
+      - guides/**
+      - scripts/check-env-example.sh
+      - .github/workflows/documentation.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check-openclaw-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check OpenClaw environment and model examples
+        run: ./scripts/check-env-example.sh

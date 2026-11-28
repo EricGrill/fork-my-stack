@@ -145,10 +145,13 @@ Practical tips:
 ## Secrets and Rotation
 I never commit live secrets.
 I use:
-- Environment variables
+- Environment variables in the Gateway process environment
 - Secret manager injection
-- Local untracked `.env` for development only
-Template:
+- The trusted global `~/.openclaw/.env` file with mode `600`
+
+Keep channel credentials and runtime controls out of a workspace `.env`; use trusted sources instead. See [Safe environment variables and secrets](secrets.md) for trusted locations and config references.
+
+Template for the trusted global file:
 ```bash
 TELEGRAM_BOT_TOKEN=...
 TELEGRAM_CHAT_ID=...

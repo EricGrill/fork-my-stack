@@ -49,6 +49,7 @@ chmod +x setup.sh
 ./setup.sh
 
 # 3) Configure models, channels, and gateway auth
+# See guides/secrets.md before adding credentials.
 openclaw onboard
 
 # 4) Start the gateway in the foreground
@@ -105,6 +106,7 @@ You (any device) → Channels (WhatsApp/Telegram/Slack/Discord) → OpenClaw Gat
 | `README.md` | File | Main setup + architecture + docs index |
 | `LICENSE` | File | MIT license |
 | `.gitignore` | File | Git ignore rules |
+| `.env.example` | File | Supported gateway variables for a trusted global dotenv file |
 | `assets/` | Directory | README images (banner + architecture) |
 | `config/` | Directory | OpenClaw config examples |
 | `config/openclaw.json` | File | Minimal JSON5 starter config |
@@ -164,6 +166,7 @@ You (any device) → Channels (WhatsApp/Telegram/Slack/Discord) → OpenClaw Gat
 
 ## 📚 Guides
 
+- [Safe Environment Variables and Secrets](guides/secrets.md)
 - [Ollama Setup](guides/ollama-setup.md)
 - [Multi-Model Routing](guides/multi-model-routing.md)
 - [MCP Servers](guides/mcp-servers.md)
