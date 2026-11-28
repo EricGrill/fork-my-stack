@@ -72,17 +72,22 @@ For supported credential fields, a SecretRef can keep a key in an owner-only fil
 {
   secrets: {
     providers: {
-      anthropic_key_file: {
+      cerebras_key_file: {
         source: "file",
-        path: "~/.openclaw/secrets/anthropic-api-key.txt",
+        path: "~/.openclaw/secrets/cerebras-api-key.txt",
         mode: "singleValue",
       },
     },
   },
   models: {
     providers: {
-      anthropic: {
-        apiKey: { source: "file", provider: "anthropic_key_file", id: "value" },
+      cerebras: {
+        baseUrl: "https://api.cerebras.ai/v1",
+        apiKey: { source: "file", provider: "cerebras_key_file", id: "value" },
+        api: "openai-completions",
+        models: [
+          { id: "gpt-oss-120b", name: "GPT OSS 120B (Cerebras)" },
+        ],
       },
     },
   },

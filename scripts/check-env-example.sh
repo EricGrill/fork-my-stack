@@ -122,6 +122,83 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   fi
 done < "$repo_root/config/gateway-template.yaml"
 
+check_openclaw_examples() {
+  local temp_dir
+  local example_count
+  local example_index
+  local example
+  local validation_output
+
+  if ! command -v openclaw >/dev/null 2>&1; then
+    printf 'OpenClaw is not installed; skipping JSON5 example validation.\n'
+    return
+  fi
+
+  temp_dir=$(mktemp -d)
+  mkdir -p \
+    "$temp_dir/examples" \
+    "$temp_dir/state" \
+    "$temp_dir/home/.openclaw/secrets"
+  printf 'dummy-cerebras-api-key\n' > "$temp_dir/home/.openclaw/secrets/cerebras-api-key.txt"
+  chmod 700 "$temp_dir/home/.openclaw" "$temp_dir/home/.openclaw/secrets"
+  chmod 600 "$temp_dir/home/.openclaw/secrets/cerebras-api-key.txt"
+
+  if ! example_count=$(awk -v output_dir="$temp_dir/examples" '
+    BEGIN { count = 0 }
+    /^```json5[[:space:]]*$/ {
+      if (in_block) exit 1
+      in_block = 1
+      count += 1
+      output = sprintf("%s/example-%d.json5", output_dir, count)
+      next
+    }
+    /^```[[:space:]]*$/ {
+      if (in_block) {
+        in_block = 0
+        close(output)
+        next
+      }
+    }
+    in_block { print > output }
+    END {
+      if (in_block) exit 1
+      print count
+    }
+  ' "$repo_root/guides/secrets.md"); then
+    fail "guides/secrets.md contains an unterminated JSON5 example"
+    rm -rf "$temp_dir"
+    return
+  fi
+
+  if [[ "$example_count" -eq 0 ]]; then
+    fail "guides/secrets.md must contain JSON5 examples"
+    rm -rf "$temp_dir"
+    return
+  fi
+
+  for ((example_index = 1; example_index <= example_count; example_index++)); do
+    example="$temp_dir/examples/example-$example_index.json5"
+    if ! validation_output=$(
+      HOME="$temp_dir/home" \
+      OPENCLAW_STATE_DIR="$temp_dir/state" \
+      OPENCLAW_CONFIG_PATH="$example" \
+      OPENCLAW_LOAD_SHELL_ENV=0 \
+      CEREBRAS_API_KEY=dummy-cerebras-api-key \
+      openclaw config validate --json 2>&1
+    ); then
+      fail "guides/secrets.md JSON5 example $example_index failed isolated OpenClaw validation"
+      printf '%s\n' "$validation_output" >&2
+    else
+      printf 'JSON5 example %d: %s\n' "$example_index" "$validation_output"
+    fi
+  done
+
+  printf 'Checked %s JSON5 example(s) with isolated OpenClaw configuration.\n' "$example_count"
+  rm -rf "$temp_dir"
+}
+
+check_openclaw_examples
+
 if [[ "$failures" -gt 0 ]]; then
   printf 'OpenClaw documentation contract check failed with %d error(s).\n' "$failures" >&2
   exit 1
