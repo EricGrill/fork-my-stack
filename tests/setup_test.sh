@@ -4,6 +4,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SETUP_SCRIPT="$REPO_ROOT/setup.sh"
+SCRIPT_BIN="$(command -v script)"
 TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/fork-my-stack-tests.XXXXXX")"
 TEST_TMP="$TEST_ROOT/tmp"
 PASSED=0
@@ -99,6 +100,19 @@ run_setup() {
     set -e
 }
 
+run_setup_pty() {
+    local home="$1"
+    local tool_dir="$2"
+    local reply="$3"
+    shift 3
+
+    mkdir -p "$home"
+    set +e
+    OUTPUT="$({ printf '%s\n' "$reply"; sleep 1; } | "$SCRIPT_BIN" -q /dev/null /usr/bin/env HOME="$home" PATH="$tool_dir" TMPDIR="$TEST_TMP" /bin/bash "$SETUP_SCRIPT" "$@" 2>&1)"
+    STATUS=$?
+    set -e
+}
+
 fresh_dir="$TEST_ROOT/fresh"
 make_tools "$fresh_dir/bin"
 run_setup "$fresh_dir/home" "$fresh_dir/bin" --yes
@@ -140,17 +154,47 @@ assert_content "$existing_dir/home/.openclaw/workspace/EXTRA.md" 'keep my extra 
 assert_file "$existing_dir/home/.openclaw/workspace/AGENTS.md"
 pass 'existing workspace is preserved by default'
 
+nonterminal_dir="$TEST_ROOT/nonterminal"
+make_tools "$nonterminal_dir/bin"
+mkdir -p "$nonterminal_dir/home/.openclaw/workspace"
+printf 'refuse noninteractive replacement\n' >"$nonterminal_dir/home/.openclaw/workspace/USER.md"
+run_setup "$nonterminal_dir/home" "$nonterminal_dir/bin" --force
+assert_status 1
+assert_output_contains 'requires --yes'
+assert_content "$nonterminal_dir/home/.openclaw/workspace/USER.md" 'refuse noninteractive replacement'
+assert_no_path "$nonterminal_dir/home/.openclaw/config"
+assert_no_path "$nonterminal_dir/home/.openclaw/backups"
+pass 'non-terminal --force without --yes is refused'
+
 declined_dir="$TEST_ROOT/declined"
 make_tools "$declined_dir/bin"
 mkdir -p "$declined_dir/home/.openclaw/workspace"
 printf 'decline replacement\n' >"$declined_dir/home/.openclaw/workspace/USER.md"
-run_setup "$declined_dir/home" "$declined_dir/bin" --force
-assert_status 1
-assert_output_contains 'requires --yes'
+run_setup_pty "$declined_dir/home" "$declined_dir/bin" n --force
+assert_status 0
+assert_output_contains 'Back up and overwrite 1 existing file(s)?'
+assert_output_contains 'Setup cancelled. No files changed.'
 assert_content "$declined_dir/home/.openclaw/workspace/USER.md" 'decline replacement'
+assert_no_path "$declined_dir/home/.openclaw/workspace/AGENTS.md"
 assert_no_path "$declined_dir/home/.openclaw/config"
+assert_no_path "$declined_dir/home/.openclaw/crons"
 assert_no_path "$declined_dir/home/.openclaw/backups"
-pass 'declined overwrite leaves all user files unchanged'
+assert_empty_tmp
+pass 'interactive declined overwrite leaves all user files unchanged'
+
+accepted_dir="$TEST_ROOT/accepted"
+make_tools "$accepted_dir/bin"
+mkdir -p "$accepted_dir/home/.openclaw/workspace"
+printf 'accept replacement\n' >"$accepted_dir/home/.openclaw/workspace/USER.md"
+run_setup_pty "$accepted_dir/home" "$accepted_dir/bin" y --force
+assert_status 0
+assert_output_contains 'Back up and overwrite 1 existing file(s)?'
+assert_content "$accepted_dir/home/.openclaw/workspace/USER.md" "$(<"$REPO_ROOT/workspace/USER.md")"
+assert_file "$accepted_dir/home/.openclaw/config/gateway-template.yaml"
+accepted_backups=("$accepted_dir/home/.openclaw/backups"/*/workspace/USER.md)
+assert_content "${accepted_backups[0]}" 'accept replacement'
+assert_empty_tmp
+pass 'interactive accepted overwrite creates a backup and completes installation'
 
 forced_dir="$TEST_ROOT/forced"
 make_tools "$forced_dir/bin"
