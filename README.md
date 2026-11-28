@@ -61,7 +61,16 @@ openclaw gateway status --require-rpc
 openclaw health
 ```
 
-The setup script copies the repository's `config/openclaw.json` to the active path reported by `openclaw config file`, defaulting to `~/.openclaw/openclaw.json`. It keeps an existing config unchanged. Onboarding generates gateway authentication and can also configure an installed service.
+Setup requires Git and OpenClaw and exits before writing files if a prerequisite is missing. Existing user files are preserved by default.
+
+- `./setup.sh --yes` runs without prompts for CI and other unattended installs.
+- `./setup.sh --dry-run` prints the plan without creating staging, destination, or backup files.
+- `./setup.sh --force` asks in a terminal before replacing differing files.
+- `./setup.sh --yes --force` replaces differing files noninteractively and stores their originals under `~/.openclaw/backups/` by default.
+
+The setup script copies the repository's `config/openclaw.json` to the active path reported by `openclaw config file`, defaulting to `~/.openclaw/openclaw.json`. It keeps an existing config unchanged unless replacement is explicitly forced. Set `OPENCLAW_STATE_DIR` to use a different workspace, cron, and backup root. Onboarding generates gateway authentication and can also configure an installed service.
+
+Run the isolated installer regression tests with `tests/setup_test.sh`.
 
 To use an OS-managed service instead of a foreground process, use `openclaw gateway install`, `openclaw gateway restart`, `openclaw gateway status --require-rpc`, and `openclaw gateway stop`.
 
