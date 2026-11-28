@@ -48,10 +48,13 @@ cd fork-my-stack
 chmod +x setup.sh
 ./setup.sh
 
-# 3) Edit config (models, channels, MCP servers, keys)
+# 3) Configure trusted secrets, never a workspace .env
+# See guides/secrets.md before adding credentials.
+
+# 4) Edit config (models, channels, MCP servers)
 $EDITOR ~/.openclaw/config/gateway.yaml
 
-# 4) Start OpenClaw
+# 5) Start OpenClaw
 openclaw gateway start
 openclaw gateway status
 
@@ -88,6 +91,7 @@ You (any device) → Channels (WhatsApp/Telegram/Slack/Discord) → OpenClaw Gat
 | `README.md` | File | Main setup + architecture + docs index |
 | `LICENSE` | File | MIT license |
 | `.gitignore` | File | Git ignore rules |
+| `.env.example` | File | Supported gateway variables for a trusted global dotenv file |
 | `assets/` | Directory | README images (banner + architecture) |
 | `config/` | Directory | OpenClaw gateway config templates |
 | `config/gateway-template.yaml` | File | Starter gateway config |
@@ -147,6 +151,7 @@ You (any device) → Channels (WhatsApp/Telegram/Slack/Discord) → OpenClaw Gat
 
 ## 📚 Guides
 
+- [Safe Environment Variables and Secrets](guides/secrets.md)
 - [Ollama Setup](guides/ollama-setup.md)
 - [Multi-Model Routing](guides/multi-model-routing.md)
 - [MCP Servers](guides/mcp-servers.md)
