@@ -26,14 +26,21 @@ echo -e "${GREEN}✓ Git found${NC}"
 if command -v openclaw &> /dev/null; then
     echo -e "${GREEN}✓ OpenClaw found${NC}"
 else
-    echo -e "${YELLOW}⚠ OpenClaw not found. Install from https://docs.openclaw.ai${NC}"
+    echo -e "${RED}✗ OpenClaw is required. Install from https://docs.openclaw.ai${NC}"
+    exit 1
 fi
 
 echo ""
 
+STATE_DIR="${OPENCLAW_STATE_DIR:-${HOME}/.openclaw}"
+mkdir -p "$STATE_DIR"
+chmod 700 "$STATE_DIR"
+CONFIG_PATH="$(openclaw config file)"
+CONFIG_PATH="${CONFIG_PATH/#\~/${HOME}}"
+
 # Setup workspace
 echo -e "${YELLOW}Setting up workspace...${NC}"
-WORKSPACE_DIR="${HOME}/.openclaw/workspace"
+WORKSPACE_DIR="${STATE_DIR}/workspace"
 
 if [ -d "$WORKSPACE_DIR" ]; then
     echo -e "${YELLOW}⚠ Workspace already exists at $WORKSPACE_DIR${NC}"
@@ -54,16 +61,22 @@ echo -e "${YELLOW}Copying workspace scaffold...${NC}"
 cp -R workspace/* "$WORKSPACE_DIR/"
 echo -e "${GREEN}✓ Copied workspace files${NC}"
 
-# Copy config
+# Copy config without replacing an existing OpenClaw setup
 echo -e "${YELLOW}Setting up config...${NC}"
-mkdir -p "${HOME}/.openclaw/config"
-cp -R config/* "${HOME}/.openclaw/config/" 2>/dev/null || true
-echo -e "${GREEN}✓ Config files ready${NC}"
+if [ -f "$CONFIG_PATH" ]; then
+    echo -e "${YELLOW}⚠ Keeping existing config at $CONFIG_PATH${NC}"
+else
+    mkdir -p "$(dirname "$CONFIG_PATH")"
+    cp config/openclaw.json "$CONFIG_PATH"
+    openclaw config set agents.defaults.workspace "$WORKSPACE_DIR"
+    echo -e "${GREEN}✓ Created config at $CONFIG_PATH${NC}"
+fi
+openclaw config validate
 
 # Setup crons
 echo -e "${YELLOW}Setting up cron jobs...${NC}"
-mkdir -p "${HOME}/.openclaw/crons"
-cp -R crons/* "${HOME}/.openclaw/crons/" 2>/dev/null || true
+mkdir -p "${STATE_DIR}/crons"
+cp -R crons/* "${STATE_DIR}/crons/" 2>/dev/null || true
 echo -e "${GREEN}✓ Cron templates ready${NC}"
 
 echo ""
@@ -72,8 +85,10 @@ echo ""
 echo "Next steps:"
 echo "  1. Review your workspace: cd $WORKSPACE_DIR"
 echo "  2. Edit USER.md with your info"
-echo "  3. Configure OpenClaw gateway"
-echo "  4. Start your assistant: openclaw start"
+echo "  3. Configure models, channels, and gateway auth: openclaw onboard"
+echo "  4. Start the gateway: openclaw gateway run"
+echo "  5. In another terminal, run: openclaw doctor"
+echo "  6. Check health: openclaw gateway status --require-rpc && openclaw health"
 echo ""
 echo "📖 Read the guides in the guides/ directory"
 echo ""
