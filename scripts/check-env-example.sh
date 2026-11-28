@@ -70,12 +70,19 @@ done < "$env_example"
 check_default_models() {
   local relative_path="$1"
   local line
+  local model
 
   while IFS= read -r line || [[ -n "$line" ]]; do
-    if [[ "$line" =~ ^[[:space:]]*default_model:[[:space:]]*([^[:space:]#]+) ]]; then
-      if [[ "${BASH_REMATCH[1]}" != "$expected_model" ]]; then
-        fail "$relative_path uses default model ${BASH_REMATCH[1]}, expected $expected_model"
-      fi
+    if [[ "$line" =~ ^[[:space:]]*default_model:[[:space:]]*\"([^\"]+)\" ]]; then
+      model="${BASH_REMATCH[1]}"
+    elif [[ "$line" =~ ^[[:space:]]*default_model:[[:space:]]*([^[:space:]#]+) ]]; then
+      model="${BASH_REMATCH[1]}"
+    else
+      continue
+    fi
+
+    if [[ "$model" != "$expected_model" ]]; then
+      fail "$relative_path uses default model $model, expected $expected_model"
     fi
   done < "$repo_root/$relative_path"
 }

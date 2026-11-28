@@ -51,8 +51,8 @@ chmod +x setup.sh
 # 3) Configure trusted secrets, never a workspace .env
 # See guides/secrets.md before adding credentials.
 
-# 4) Edit config (models, channels, MCP servers)
-$EDITOR ~/.openclaw/config/gateway.yaml
+# 4) Edit the active JSON5 config (models, channels, MCP servers)
+$EDITOR ~/.openclaw/openclaw.json
 
 # 5) Start OpenClaw
 openclaw gateway start
@@ -61,6 +61,8 @@ openclaw gateway status
 # 6) Validate
 openclaw help
 ```
+
+`setup.sh` copies `config/gateway-template.yaml` only as a legacy reference. It does not create an active Gateway configuration. OpenClaw loads `~/.openclaw/openclaw.json` (JSON5), not the YAML template.
 
 If using local inference, set up Ollama via [`guides/ollama-setup.md`](guides/ollama-setup.md).
 
@@ -93,8 +95,8 @@ You (any device) → Channels (WhatsApp/Telegram/Slack/Discord) → OpenClaw Gat
 | `.gitignore` | File | Git ignore rules |
 | `.env.example` | File | Supported gateway variables for a trusted global dotenv file |
 | `assets/` | Directory | README images (banner + architecture) |
-| `config/` | Directory | OpenClaw gateway config templates |
-| `config/gateway-template.yaml` | File | Starter gateway config |
+| `config/` | Directory | Legacy OpenClaw gateway config references |
+| `config/gateway-template.yaml` | File | Legacy YAML reference; not loaded by OpenClaw |
 | `workspace/` | Directory | Assistant identity, memory, and operating docs |
 | `workspace/AGENTS.md` | File | Global operating rules and routing policy |
 | `workspace/SOUL.md` | File | Assistant personality and behavior profile |

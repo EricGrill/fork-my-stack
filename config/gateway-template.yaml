@@ -1,5 +1,5 @@
-# OpenClaw gateway template
-# Copy to your local config path and replace placeholder values.
+# Legacy reference only. OpenClaw does not load this YAML file.
+# Configure ~/.openclaw/openclaw.json (JSON5) instead.
 
 gateway:
   name: your-stack-name

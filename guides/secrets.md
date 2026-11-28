@@ -35,20 +35,27 @@ OpenClaw generally does not override values already present in the process envir
 
 ## Reference secrets from configuration
 
-Committed configuration should contain references, not credentials. The YAML template and JSON5 examples use `${VAR}` substitution:
+Committed configuration should contain references, not credentials. Edit `~/.openclaw/openclaw.json` (JSON5) and quote `${VAR}` references so they remain valid JSON5 strings:
 
-```yaml
-models:
-  providers:
-    anthropic:
-      type: anthropic
-      apiKey: ${ANTHROPIC_API_KEY}
-    openai:
-      type: openai
-      apiKey: ${OPENAI_API_KEY}
-
-  default_model: anthropic/claude-opus-4-6
+```json5
+{
+  models: {
+    providers: {
+      anthropic: {
+        type: "anthropic",
+        apiKey: "${ANTHROPIC_API_KEY}",
+      },
+      openai: {
+        type: "openai",
+        apiKey: "${OPENAI_API_KEY}",
+      },
+    },
+    default_model: "anthropic/claude-opus-4-6",
+  },
+}
 ```
+
+The Gateway loads `~/.openclaw/openclaw.json`, not `config/gateway-template.yaml`. The YAML template is a legacy reference file, and `setup.sh` does not turn it into an active Gateway configuration.
 
 OpenClaw resolves `${VAR}` when activating configuration, including configuration pulled in with `$include`. A missing or empty variable remains a visible placeholder and emits a warning. Dotenv values themselves are not interpolated, so use fully resolved values and absolute paths where required.
 
