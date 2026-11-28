@@ -52,6 +52,13 @@ assert_content() {
     [[ "$actual" == "$expected" ]] || fail "unexpected content in $1"
 }
 
+assert_file_contains() {
+    local actual
+    assert_file "$1"
+    actual="$(<"$1")"
+    [[ "$actual" == *"$2"* ]] || fail "$1 does not contain: $2"
+}
+
 assert_output_contains() {
     case "$OUTPUT" in
         *"$1"*)
@@ -75,13 +82,23 @@ make_tools() {
     local target
 
     mkdir -p "$tool_dir"
-    for tool in git openclaw cp date diff dirname find mkdir mktemp mv rm; do
+    for tool in git openclaw chmod cp date diff dirname find mkdir mktemp mv rm; do
         if [[ "$tool" == "$missing" ]]; then
             continue
         fi
         case "$tool" in
-            git|openclaw)
+            git)
                 printf '#!/bin/bash\nexit 0\n' >"$tool_dir/$tool"
+                chmod +x "$tool_dir/$tool"
+                ;;
+            openclaw)
+                printf '%s\n' \
+                    '#!/bin/bash' \
+                    'printf "%s\n" "$*" >>"$HOME/openclaw-calls.log"' \
+                    'if [[ "${1:-}" == "config" && "${2:-}" == "file" ]]; then' \
+                    '    printf "%s\n" "${OPENCLAW_CONFIG_PATH:-$HOME/.openclaw/openclaw.json}"' \
+                    'fi' \
+                    'exit 0' >"$tool_dir/$tool"
                 chmod +x "$tool_dir/$tool"
                 ;;
             *)
@@ -133,10 +150,27 @@ make_tools "$fresh_dir/bin"
 run_setup "$fresh_dir/home" "$fresh_dir/bin" --yes
 assert_status 0
 assert_file "$fresh_dir/home/.openclaw/workspace/USER.md"
-assert_file "$fresh_dir/home/.openclaw/config/gateway-template.yaml"
+assert_file "$fresh_dir/home/.openclaw/openclaw.json"
 assert_file "$fresh_dir/home/.openclaw/crons/channel-monitor.json"
+assert_file_contains "$fresh_dir/home/openclaw-calls.log" "config set agents.defaults.workspace $fresh_dir/home/.openclaw/workspace"
+assert_file_contains "$fresh_dir/home/openclaw-calls.log" 'config validate'
 assert_empty_tmp
 pass 'fresh noninteractive install'
+
+custom_paths_dir="$TEST_ROOT/custom-paths"
+make_tools "$custom_paths_dir/bin"
+OPENCLAW_STATE_DIR="$custom_paths_dir/home/state" \
+    OPENCLAW_CONFIG_PATH="$custom_paths_dir/home/active/openclaw.json" \
+    run_setup "$custom_paths_dir/home" "$custom_paths_dir/bin" --yes
+assert_status 0
+assert_file "$custom_paths_dir/home/state/workspace/USER.md"
+assert_file "$custom_paths_dir/home/state/crons/channel-monitor.json"
+assert_file "$custom_paths_dir/home/active/openclaw.json"
+assert_no_path "$custom_paths_dir/home/.openclaw"
+assert_file_contains "$custom_paths_dir/home/openclaw-calls.log" "config set agents.defaults.workspace $custom_paths_dir/home/state/workspace"
+assert_file_contains "$custom_paths_dir/home/openclaw-calls.log" 'config validate'
+assert_empty_tmp
+pass 'custom state and active config paths are honored'
 
 repeat_dir="$TEST_ROOT/repeat"
 make_tools "$repeat_dir/bin"
@@ -144,12 +178,12 @@ run_setup "$repeat_dir/home" "$repeat_dir/bin" --yes
 assert_status 0
 printf 'custom user settings\n' >"$repeat_dir/home/.openclaw/workspace/USER.md"
 printf 'custom local file\n' >"$repeat_dir/home/.openclaw/workspace/LOCAL.md"
-rm "$repeat_dir/home/.openclaw/config/gateway-template.yaml"
+rm "$repeat_dir/home/.openclaw/openclaw.json"
 run_setup "$repeat_dir/home" "$repeat_dir/bin" --yes
 assert_status 0
 assert_content "$repeat_dir/home/.openclaw/workspace/USER.md" 'custom user settings'
 assert_content "$repeat_dir/home/.openclaw/workspace/LOCAL.md" 'custom local file'
-assert_file "$repeat_dir/home/.openclaw/config/gateway-template.yaml"
+assert_file "$repeat_dir/home/.openclaw/openclaw.json"
 run_setup "$repeat_dir/home" "$repeat_dir/bin" --yes
 assert_status 0
 assert_output_contains 'Plan: 0 new, 11 unchanged, 1 preserved, 0 to replace.'
@@ -205,7 +239,7 @@ run_setup_pty "$accepted_dir/home" "$accepted_dir/bin" y --force
 assert_status 0
 assert_output_contains 'Back up and overwrite 1 existing file(s)?'
 assert_content "$accepted_dir/home/.openclaw/workspace/USER.md" "$(<"$REPO_ROOT/workspace/USER.md")"
-assert_file "$accepted_dir/home/.openclaw/config/gateway-template.yaml"
+assert_file "$accepted_dir/home/.openclaw/openclaw.json"
 accepted_backups=("$accepted_dir/home/.openclaw/backups"/*/workspace/USER.md)
 assert_content "${accepted_backups[0]}" 'accept replacement'
 assert_empty_tmp

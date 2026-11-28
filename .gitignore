@@ -40,6 +40,6 @@ logs/
 *.db
 
 # OpenClaw local overrides
-config/gateway.yaml
+config/openclaw.local.json
 workspace/memory/*.md
 !workspace/memory/.gitkeep

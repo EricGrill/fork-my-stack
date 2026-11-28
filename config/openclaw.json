@@ -1,0 +1,13 @@
+// Minimal OpenClaw configuration in JSON5 format.
+// Find the active path with `openclaw config file` before copying this example.
+{
+  agents: {
+    defaults: {
+      workspace: "~/.openclaw/workspace",
+    },
+  },
+  gateway: {
+    mode: "local",
+    bind: "loopback",
+  },
+}
