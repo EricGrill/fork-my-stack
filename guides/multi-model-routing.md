@@ -84,29 +84,17 @@ Merge this JSON5 into the active file reported by `openclaw config file`, normal
 ```json5
 {
   agents: {
-    ownership: "explicit",
     defaults: {
       model: {
         primary: "anthropic/claude-opus-4-6",
         fallbacks: ["openai/gpt-4.1"],
       },
     },
-    entries: {
-      coding: {
-        model: "openai-codex/gpt-5.3-codex",
-      },
-      background: {
-        model: {
-          primary: "ollama/phi4:14b",
-          fallbacks: ["ollama/gemma3:27b", "ollama/qwen3:30b"],
-        },
-      },
-    },
   },
 }
 ```
 
-Use your own provider names as needed, then run `openclaw config validate`.
+Use your own provider names as needed, then run `openclaw config validate`. Confirm that `openclaw agents list` still includes `main`, then test a plain turn with `openclaw agent --local -m "Reply with OK."`. The plain turn must work without an explicit `--agent` option.
 
 ## Workload matrix I actually use
 
@@ -314,29 +302,17 @@ Use `openclaw onboard` to configure provider credentials, then merge model selec
     },
   },
   agents: {
-    ownership: "explicit",
     defaults: {
       model: {
         primary: "anthropic/claude-opus-4-6",
         fallbacks: ["openai/gpt-4.1"],
       },
     },
-    entries: {
-      coding: {
-        model: "openai-codex/gpt-5.3-codex",
-      },
-      background: {
-        model: {
-          primary: "ollama/phi4:14b",
-          fallbacks: ["ollama/gemma3:27b", "ollama/qwen3:30b"],
-        },
-      },
-    },
   },
 }
 ```
 
-Run `openclaw config validate` to check the result. This is enough to get useful routing on day one.
+Run `openclaw config validate` to check the result. This preserves the default `main` agent and its workspace while setting the primary model and fallbacks.
 
 ## Example task-to-model map file
 

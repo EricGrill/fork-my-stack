@@ -218,27 +218,15 @@ Replace with your actual address.
 
 ## Step 8: Configure model routing in OpenClaw
 
-Now define model defaults, fallbacks, and dedicated agents for different workload classes in the same active config.
+Now define the default model and fallbacks in the same active config. Keep the default `main` agent and its workspace intact by changing only `agents.defaults.model`.
 
 ```json5
 {
   agents: {
-    ownership: "explicit",
     defaults: {
       model: {
         primary: "anthropic/claude-opus-4-6",
         fallbacks: ["ollama/gemma3:27b"],
-      },
-    },
-    entries: {
-      coding: {
-        model: "openai-codex/gpt-5.3-codex",
-      },
-      background: {
-        model: {
-          primary: "ollama/phi4:14b",
-          fallbacks: ["ollama/gemma3:27b", "ollama/qwen3:30b"],
-        },
       },
     },
   },
@@ -247,7 +235,14 @@ Now define model defaults, fallbacks, and dedicated agents for different workloa
 
 Run `openclaw config validate` after editing, then restart the gateway with `openclaw gateway restart` if it runs as a service. For a foreground gateway, stop and rerun `openclaw gateway run`.
 
-This gives you explicit knobs for each type of task.
+Confirm that the default agent remains available and handles a plain CLI turn:
+
+```bash
+openclaw agents list
+openclaw agent --local -m "Reply with OK."
+```
+
+The agent list must include `main` with the workspace created during setup. The plain turn must run without an explicit `--agent` option.
 
 ## Step 9: Validate OpenClaw can hit Ollama
 
