@@ -44,25 +44,29 @@ cd ~/Development
 git clone https://github.com/YOUR_USERNAME/fork-my-stack.git
 cd fork-my-stack
 
-# 2) Run setup script
+# 2) Create the workspace and a schema-valid starter config
 chmod +x setup.sh
 ./setup.sh
 
-# 3) Configure trusted secrets, never a workspace .env
+# 3) Configure models, channels, and gateway auth
 # See guides/secrets.md before adding credentials.
+openclaw onboard
 
-# 4) Edit the active JSON5 config (models, channels, MCP servers)
-$EDITOR ~/.openclaw/openclaw.json
+# 4) Start the gateway in the foreground
+openclaw gateway run
 
-# 5) Start OpenClaw
-openclaw gateway start
-openclaw gateway status
-
-# 6) Validate
-openclaw help
+# 5) In another terminal, validate config and gateway health
+openclaw config validate
+openclaw doctor
+openclaw gateway status --require-rpc
+openclaw health
 ```
 
-`setup.sh` copies `config/gateway-template.yaml` only as a legacy reference. It does not create an active Gateway configuration. OpenClaw loads `~/.openclaw/openclaw.json` (JSON5), not the YAML template.
+The setup script copies the repository's `config/openclaw.json` to the active path reported by `openclaw config file`, defaulting to `~/.openclaw/openclaw.json`. It keeps an existing config unchanged. Onboarding generates gateway authentication and can also configure an installed service.
+
+To use an OS-managed service instead of a foreground process, use `openclaw gateway install`, `openclaw gateway restart`, `openclaw gateway status --require-rpc`, and `openclaw gateway stop`.
+
+Compatibility: this quick start and `config/openclaw.json` are validated with OpenClaw 2026.11.11. Other versions are not covered; run `openclaw config schema` to inspect the schema for your installed version.
 
 If using local inference, set up Ollama via [`guides/ollama-setup.md`](guides/ollama-setup.md).
 
@@ -95,8 +99,8 @@ You (any device) → Channels (WhatsApp/Telegram/Slack/Discord) → OpenClaw Gat
 | `.gitignore` | File | Git ignore rules |
 | `.env.example` | File | Supported gateway variables for a trusted global dotenv file |
 | `assets/` | Directory | README images (banner + architecture) |
-| `config/` | Directory | Legacy OpenClaw gateway config references |
-| `config/gateway-template.yaml` | File | Legacy YAML reference; not loaded by OpenClaw |
+| `config/` | Directory | OpenClaw config examples |
+| `config/openclaw.json` | File | Minimal JSON5 starter config |
 | `workspace/` | Directory | Assistant identity, memory, and operating docs |
 | `workspace/AGENTS.md` | File | Global operating rules and routing policy |
 | `workspace/SOUL.md` | File | Assistant personality and behavior profile |

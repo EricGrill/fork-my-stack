@@ -86,7 +86,6 @@ check_default_models() {
 }
 
 for relative_path in \
-  config/gateway-template.yaml \
   guides/multi-model-routing.md \
   guides/ollama-setup.md; do
   check_default_models "$relative_path"
@@ -115,12 +114,6 @@ check_json5_default_model() {
 }
 
 check_json5_default_model guides/secrets.md
-
-while IFS= read -r line || [[ -n "$line" ]]; do
-  if [[ "$line" =~ ^[[:space:]]*(apiKey|token|botToken|appToken|signingSecret):[[:space:]]+YOUR_ ]]; then
-    fail "config/gateway-template.yaml contains a literal credential placeholder; use \${VAR} substitution instead"
-  fi
-done < "$repo_root/config/gateway-template.yaml"
 
 check_openclaw_examples() {
   local temp_dir

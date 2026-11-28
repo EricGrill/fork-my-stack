@@ -62,7 +62,7 @@ Committed configuration should contain references, not credentials. Edit `~/.ope
 }
 ```
 
-The Gateway loads `~/.openclaw/openclaw.json`, not `config/gateway-template.yaml`. The YAML template is a legacy reference file, and `setup.sh` does not turn it into an active Gateway configuration.
+The Gateway loads the active file reported by `openclaw config file`, defaulting to `~/.openclaw/openclaw.json`. For a new setup, `setup.sh` copies `config/openclaw.json` to that path and leaves an existing configuration unchanged.
 
 OpenClaw resolves `${VAR}` when activating configuration, including configuration pulled in with `$include`. A missing or empty variable remains a visible placeholder and emits a warning. Dotenv values themselves are not interpolated, so use fully resolved values and absolute paths where required.
 
