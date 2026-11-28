@@ -73,9 +73,7 @@ check_default_models() {
   local model
 
   while IFS= read -r line || [[ -n "$line" ]]; do
-    if [[ "$line" =~ ^[[:space:]]*default_model:[[:space:]]*\"([^\"]+)\" ]]; then
-      model="${BASH_REMATCH[1]}"
-    elif [[ "$line" =~ ^[[:space:]]*default_model:[[:space:]]*([^[:space:]#]+) ]]; then
+    if [[ "$line" =~ ^[[:space:]]*default_model:[[:space:]]*([^[:space:]#]+) ]]; then
       model="${BASH_REMATCH[1]}"
     else
       continue
@@ -90,10 +88,33 @@ check_default_models() {
 for relative_path in \
   config/gateway-template.yaml \
   guides/multi-model-routing.md \
-  guides/ollama-setup.md \
-  guides/secrets.md; do
+  guides/ollama-setup.md; do
   check_default_models "$relative_path"
 done
+
+check_json5_default_model() {
+  local relative_path="$1"
+  local line
+  local model
+  local model_found=false
+
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ "$line" =~ ^[[:space:]]*primary:[[:space:]]*\"([^\"]+)\" ]]; then
+      model="${BASH_REMATCH[1]}"
+      model_found=true
+    else
+      continue
+    fi
+
+    if [[ "$model" != "$expected_model" ]]; then
+      fail "$relative_path uses default model $model, expected $expected_model"
+    fi
+  done < "$repo_root/$relative_path"
+
+  [[ "$model_found" == true ]] || fail "$relative_path must configure the default model with agents.defaults.model.primary"
+}
+
+check_json5_default_model guides/secrets.md
 
 while IFS= read -r line || [[ -n "$line" ]]; do
   if [[ "$line" =~ ^[[:space:]]*(apiKey|token|botToken|appToken|signingSecret):[[:space:]]+YOUR_ ]]; then

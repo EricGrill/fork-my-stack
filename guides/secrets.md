@@ -23,6 +23,7 @@ OPENCLAW_GATEWAY_TOKEN=replace-with-a-long-random-token
 OPENCLAW_GATEWAY_URL=ws://127.0.0.1:18789
 ANTHROPIC_API_KEY=replace-with-your-anthropic-key
 OPENAI_API_KEY=replace-with-your-openai-key
+CEREBRAS_API_KEY=replace-with-your-cerebras-key
 ```
 
 Other trusted sources are:
@@ -39,18 +40,24 @@ Committed configuration should contain references, not credentials. Edit `~/.ope
 
 ```json5
 {
-  models: {
-    providers: {
-      anthropic: {
-        type: "anthropic",
-        apiKey: "${ANTHROPIC_API_KEY}",
-      },
-      openai: {
-        type: "openai",
-        apiKey: "${OPENAI_API_KEY}",
+  agents: {
+    defaults: {
+      model: {
+        primary: "anthropic/claude-opus-4-6",
       },
     },
-    default_model: "anthropic/claude-opus-4-6",
+  },
+  models: {
+    providers: {
+      cerebras: {
+        baseUrl: "https://api.cerebras.ai/v1",
+        apiKey: "${CEREBRAS_API_KEY}",
+        api: "openai-completions",
+        models: [
+          { id: "gpt-oss-120b", name: "GPT OSS 120B (Cerebras)" },
+        ],
+      },
+    },
   },
 }
 ```
