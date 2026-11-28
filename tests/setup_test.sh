@@ -1,0 +1,214 @@
+#!/bin/bash
+
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SETUP_SCRIPT="$REPO_ROOT/setup.sh"
+TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/fork-my-stack-tests.XXXXXX")"
+TEST_TMP="$TEST_ROOT/tmp"
+PASSED=0
+STATUS=0
+OUTPUT=""
+
+mkdir -p "$TEST_TMP"
+trap 'rm -rf "$TEST_ROOT"' EXIT
+
+fail() {
+    printf 'FAIL: %s\n' "$1" >&2
+    if [[ -n "$OUTPUT" ]]; then
+        printf 'Setup output:\n%s\n' "$OUTPUT" >&2
+    fi
+    exit 1
+}
+
+pass() {
+    PASSED=$((PASSED + 1))
+    printf 'ok %d - %s\n' "$PASSED" "$1"
+}
+
+assert_status() {
+    local expected="$1"
+    [[ "$STATUS" -eq "$expected" ]] || fail "expected exit $expected, got $STATUS"
+}
+
+assert_file() {
+    [[ -f "$1" ]] || fail "expected file: $1"
+}
+
+assert_no_path() {
+    [[ ! -e "$1" && ! -L "$1" ]] || fail "expected no path: $1"
+}
+
+assert_content() {
+    local expected="$2"
+    local actual
+    assert_file "$1"
+    actual="$(<"$1")"
+    [[ "$actual" == "$expected" ]] || fail "unexpected content in $1"
+}
+
+assert_output_contains() {
+    case "$OUTPUT" in
+        *"$1"*)
+            ;;
+        *)
+            fail "output does not contain: $1"
+            ;;
+    esac
+}
+
+assert_empty_tmp() {
+    local first_entry
+    first_entry="$(find "$TEST_TMP" -mindepth 1 -print -quit)"
+    [[ -z "$first_entry" ]] || fail "setup left temporary output: $first_entry"
+}
+
+make_tools() {
+    local tool_dir="$1"
+    local missing="${2:-}"
+    local tool
+    local target
+
+    mkdir -p "$tool_dir"
+    for tool in git openclaw cp date diff dirname find mkdir mktemp mv rm; do
+        if [[ "$tool" == "$missing" ]]; then
+            continue
+        fi
+        case "$tool" in
+            git|openclaw)
+                printf '#!/bin/bash\nexit 0\n' >"$tool_dir/$tool"
+                chmod +x "$tool_dir/$tool"
+                ;;
+            *)
+                target="$(command -v "$tool")"
+                ln -s "$target" "$tool_dir/$tool"
+                ;;
+        esac
+    done
+}
+
+run_setup() {
+    local home="$1"
+    local tool_dir="$2"
+    shift 2
+
+    mkdir -p "$home"
+    set +e
+    OUTPUT="$(HOME="$home" PATH="$tool_dir" TMPDIR="$TEST_TMP" /bin/bash "$SETUP_SCRIPT" "$@" 2>&1)"
+    STATUS=$?
+    set -e
+}
+
+fresh_dir="$TEST_ROOT/fresh"
+make_tools "$fresh_dir/bin"
+run_setup "$fresh_dir/home" "$fresh_dir/bin" --yes
+assert_status 0
+assert_file "$fresh_dir/home/.openclaw/workspace/USER.md"
+assert_file "$fresh_dir/home/.openclaw/config/gateway-template.yaml"
+assert_file "$fresh_dir/home/.openclaw/crons/channel-monitor.json"
+assert_empty_tmp
+pass 'fresh noninteractive install'
+
+repeat_dir="$TEST_ROOT/repeat"
+make_tools "$repeat_dir/bin"
+run_setup "$repeat_dir/home" "$repeat_dir/bin" --yes
+assert_status 0
+printf 'custom user settings\n' >"$repeat_dir/home/.openclaw/workspace/USER.md"
+printf 'custom local file\n' >"$repeat_dir/home/.openclaw/workspace/LOCAL.md"
+rm "$repeat_dir/home/.openclaw/config/gateway-template.yaml"
+run_setup "$repeat_dir/home" "$repeat_dir/bin" --yes
+assert_status 0
+assert_content "$repeat_dir/home/.openclaw/workspace/USER.md" 'custom user settings'
+assert_content "$repeat_dir/home/.openclaw/workspace/LOCAL.md" 'custom local file'
+assert_file "$repeat_dir/home/.openclaw/config/gateway-template.yaml"
+run_setup "$repeat_dir/home" "$repeat_dir/bin" --yes
+assert_status 0
+assert_output_contains 'Plan: 0 new, 11 unchanged, 1 preserved, 0 to replace.'
+assert_content "$repeat_dir/home/.openclaw/workspace/USER.md" 'custom user settings'
+assert_no_path "$repeat_dir/home/.openclaw/backups"
+pass 'repeat install preserves changes and restores missing files'
+
+existing_dir="$TEST_ROOT/existing"
+make_tools "$existing_dir/bin"
+mkdir -p "$existing_dir/home/.openclaw/workspace"
+printf 'keep my workspace\n' >"$existing_dir/home/.openclaw/workspace/USER.md"
+printf 'keep my extra file\n' >"$existing_dir/home/.openclaw/workspace/EXTRA.md"
+run_setup "$existing_dir/home" "$existing_dir/bin" --yes
+assert_status 0
+assert_content "$existing_dir/home/.openclaw/workspace/USER.md" 'keep my workspace'
+assert_content "$existing_dir/home/.openclaw/workspace/EXTRA.md" 'keep my extra file'
+assert_file "$existing_dir/home/.openclaw/workspace/AGENTS.md"
+pass 'existing workspace is preserved by default'
+
+declined_dir="$TEST_ROOT/declined"
+make_tools "$declined_dir/bin"
+mkdir -p "$declined_dir/home/.openclaw/workspace"
+printf 'decline replacement\n' >"$declined_dir/home/.openclaw/workspace/USER.md"
+run_setup "$declined_dir/home" "$declined_dir/bin" --force
+assert_status 1
+assert_output_contains 'requires --yes'
+assert_content "$declined_dir/home/.openclaw/workspace/USER.md" 'decline replacement'
+assert_no_path "$declined_dir/home/.openclaw/config"
+assert_no_path "$declined_dir/home/.openclaw/backups"
+pass 'declined overwrite leaves all user files unchanged'
+
+forced_dir="$TEST_ROOT/forced"
+make_tools "$forced_dir/bin"
+mkdir -p "$forced_dir/home/.openclaw/workspace"
+printf 'back up my settings\n' >"$forced_dir/home/.openclaw/workspace/USER.md"
+run_setup "$forced_dir/home" "$forced_dir/bin" --yes --force
+assert_status 0
+assert_content "$forced_dir/home/.openclaw/workspace/USER.md" "$(<"$REPO_ROOT/workspace/USER.md")"
+backup_files=("$forced_dir/home/.openclaw/backups"/*/workspace/USER.md)
+assert_content "${backup_files[0]}" 'back up my settings'
+pass 'forced overwrite creates a backup before replacement'
+
+dry_dir="$TEST_ROOT/dry-run"
+make_tools "$dry_dir/bin"
+run_setup "$dry_dir/home" "$dry_dir/bin" --dry-run --yes --force
+assert_status 0
+assert_output_contains 'Dry run complete. No files changed.'
+assert_no_path "$dry_dir/home/.openclaw"
+assert_empty_tmp
+mkdir -p "$dry_dir/home/.openclaw/workspace"
+printf 'dry run preservation\n' >"$dry_dir/home/.openclaw/workspace/USER.md"
+run_setup "$dry_dir/home" "$dry_dir/bin" --dry-run --force
+assert_status 0
+assert_output_contains 'Would back up and replace workspace/USER.md'
+assert_content "$dry_dir/home/.openclaw/workspace/USER.md" 'dry run preservation'
+assert_no_path "$dry_dir/home/.openclaw/config"
+assert_no_path "$dry_dir/home/.openclaw/backups"
+assert_empty_tmp
+pass 'dry-run performs no destination or staging writes'
+
+missing_openclaw_dir="$TEST_ROOT/missing-openclaw"
+make_tools "$missing_openclaw_dir/bin" openclaw
+run_setup "$missing_openclaw_dir/home" "$missing_openclaw_dir/bin" --yes
+assert_status 1
+assert_output_contains 'missing required commands: openclaw'
+assert_no_path "$missing_openclaw_dir/home/.openclaw"
+assert_empty_tmp
+pass 'missing OpenClaw fails before writes'
+
+missing_git_dir="$TEST_ROOT/missing-git"
+make_tools "$missing_git_dir/bin" git
+run_setup "$missing_git_dir/home" "$missing_git_dir/bin" --yes
+assert_status 1
+assert_output_contains 'missing required commands: git'
+assert_no_path "$missing_git_dir/home/.openclaw"
+assert_empty_tmp
+pass 'missing Git fails before writes'
+
+copy_failure_dir="$TEST_ROOT/copy-failure"
+make_tools "$copy_failure_dir/bin"
+rm "$copy_failure_dir/bin/cp"
+printf '#!/bin/bash\nprintf "intentional copy failure\\n" >&2\nexit 1\n' >"$copy_failure_dir/bin/cp"
+chmod +x "$copy_failure_dir/bin/cp"
+run_setup "$copy_failure_dir/home" "$copy_failure_dir/bin" --yes
+assert_status 1
+assert_output_contains 'intentional copy failure'
+assert_no_path "$copy_failure_dir/home/.openclaw"
+assert_empty_tmp
+pass 'staging copy failure is visible and prevents installation'
+
+printf 'All %d setup tests passed.\n' "$PASSED"

@@ -45,7 +45,6 @@ git clone https://github.com/YOUR_USERNAME/fork-my-stack.git
 cd fork-my-stack
 
 # 2) Run setup script
-chmod +x setup.sh
 ./setup.sh
 
 # 3) Edit config (models, channels, MCP servers, keys)
@@ -55,9 +54,18 @@ $EDITOR ~/.openclaw/config/gateway.yaml
 openclaw gateway start
 openclaw gateway status
 
-# 6) Validate
+# 5) Validate
 openclaw help
 ```
+
+Setup requires Git and OpenClaw and exits before writing files if a prerequisite is missing. Existing user files are preserved by default.
+
+- `./setup.sh --yes` runs without prompts for CI and other unattended installs.
+- `./setup.sh --dry-run` prints the plan without creating staging, destination, or backup files.
+- `./setup.sh --force` asks in a terminal before replacing differing files.
+- `./setup.sh --yes --force` replaces differing files noninteractively and stores their originals under `~/.openclaw/backups/`.
+
+Run the isolated installer regression tests with `tests/setup_test.sh`.
 
 If using local inference, set up Ollama via [`guides/ollama-setup.md`](guides/ollama-setup.md).
 
