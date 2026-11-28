@@ -5,6 +5,10 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SETUP_SCRIPT="$REPO_ROOT/setup.sh"
 SCRIPT_BIN="$(command -v script)"
+SCRIPT_COMMAND_STRING=0
+if "$SCRIPT_BIN" -q -e -c true /dev/null >/dev/null 2>&1; then
+    SCRIPT_COMMAND_STRING=1
+fi
 TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/fork-my-stack-tests.XXXXXX")"
 TEST_TMP="$TEST_ROOT/tmp"
 PASSED=0
@@ -104,11 +108,22 @@ run_setup_pty() {
     local home="$1"
     local tool_dir="$2"
     local reply="$3"
+    local command_line
+    local -a setup_command
+    local -a script_arguments
     shift 3
+
+    setup_command=(/usr/bin/env HOME="$home" PATH="$tool_dir" TMPDIR="$TEST_TMP" /bin/bash "$SETUP_SCRIPT" "$@")
+    if (( SCRIPT_COMMAND_STRING )); then
+        printf -v command_line '%q ' "${setup_command[@]}"
+        script_arguments=(-q -e -c "$command_line" /dev/null)
+    else
+        script_arguments=(-q /dev/null "${setup_command[@]}")
+    fi
 
     mkdir -p "$home"
     set +e
-    OUTPUT="$({ printf '%s\n' "$reply"; sleep 1; } | "$SCRIPT_BIN" -q /dev/null /usr/bin/env HOME="$home" PATH="$tool_dir" TMPDIR="$TEST_TMP" /bin/bash "$SETUP_SCRIPT" "$@" 2>&1)"
+    OUTPUT="$({ printf '%s\n' "$reply"; sleep 1; } | "$SCRIPT_BIN" "${script_arguments[@]}" 2>&1)"
     STATUS=$?
     set -e
 }
