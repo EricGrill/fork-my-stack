@@ -77,6 +77,27 @@ To use an OS-managed service instead of a foreground process, use `openclaw gate
 
 Compatibility: this quick start and `config/openclaw.json` are validated with OpenClaw 2026.11.11. Other versions are not covered; run `openclaw config schema` to inspect the schema for your installed version.
 
+### CI and local validation
+
+Pull requests and pushes to `main` run shell syntax and ShellCheck validation, parse every cron JSON file, validate the JSON5 configuration and documentation examples with OpenClaw 2026.11.11, and check internal Markdown links and retired setup references. Fresh-install and repeat-install smoke tests run on Ubuntu 24.04 and macOS 15 with isolated temporary state.
+
+For branch protection, require these checks:
+
+- `Validate`
+- `Smoke test (ubuntu-24.04)`
+- `Smoke test (macos-15)`
+
+Install Python 3, ShellCheck, Node 24.22.1, and the pinned OpenClaw CLI before running the complete local suite:
+
+```bash
+npm install --global openclaw@2026.11.11 --allow-scripts=openclaw
+./scripts/validate.sh
+./tests/setup_test.sh
+./tests/install_smoke_test.sh
+```
+
+The validation and smoke scripts do not start a gateway, contact messaging channels, use credentials, or make model calls.
+
 If using local inference, set up Ollama via [`guides/ollama-setup.md`](guides/ollama-setup.md).
 
 ---

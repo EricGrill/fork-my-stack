@@ -92,6 +92,7 @@ make_tools() {
                 chmod +x "$tool_dir/$tool"
                 ;;
             openclaw)
+                # shellcheck disable=SC2016
                 printf '%s\n' \
                     '#!/bin/bash' \
                     'printf "%s\n" "$*" >>"$HOME/openclaw-calls.log"' \

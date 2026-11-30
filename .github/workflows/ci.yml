@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 24.22.1
+  OPENCLAW_VERSION: 2026.11.11
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes shellcheck
+      - name: Install pinned OpenClaw
+        run: npm install --global "openclaw@${OPENCLAW_VERSION}" --allow-scripts=openclaw
+      - name: Validate repository
+        run: ./scripts/validate.sh
+      - name: Run installer regression tests
+        run: ./tests/setup_test.sh
+
+  smoke:
+    name: Smoke test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-24.04
+          - macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install pinned OpenClaw
+        run: npm install --global "openclaw@${OPENCLAW_VERSION}" --allow-scripts=openclaw
+      - name: Run fresh and repeat install smoke tests
+        run: ./tests/install_smoke_test.sh
