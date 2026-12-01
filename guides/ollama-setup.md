@@ -2,11 +2,11 @@
 
 I use Ollama to run local models for recurring tasks, background jobs, and anything I want to keep off paid APIs.
 
-This guide is the exact setup I would use on a fresh machine.
+This guide is the exact setup I would use on a fresh machine. Its Ollama and model tags are examples, not maintainer-validated compatibility claims. See [Compatibility and validated releases](compatibility.md) before choosing versions or substituting models.
 
 If you follow it top to bottom, you will end with:
 - Ollama running as a local inference server
-- `qwen3:30b`, `gemma3:27b`, and `phi4:14b` pulled and tested
+- local sanity checks for the example `qwen3:30b`, `gemma3:27b`, and `phi4:14b` tags
 - basic performance tuning in place
 - OpenClaw routing to local models for low-cost work
 

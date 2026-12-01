@@ -113,7 +113,13 @@ check_json5_default_model() {
   [[ "$model_found" == true ]] || fail "$relative_path must configure the default model with agents.defaults.model.primary"
 }
 
-check_json5_default_model guides/secrets.md
+for relative_path in \
+  config/openclaw.json \
+  guides/secrets.md \
+  guides/multi-model-routing.md \
+  guides/ollama-setup.md; do
+  check_json5_default_model "$relative_path"
+done
 
 check_openclaw_examples() {
   local temp_dir

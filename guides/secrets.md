@@ -2,7 +2,7 @@
 
 OpenClaw treats a workspace `.env` as lower-trust input. It ignores provider credentials, endpoint redirects, and every `OPENCLAW_*` runtime control loaded from that file. Do not put gateway tokens or provider credentials in a `.env` in this repository, even though `.gitignore` excludes it.
 
-The official [environment variable reference](https://docs.openclaw.ai/help/environment) is the supported operator contract. `.env.example` is a placeholder reference for a trusted global runtime file, not a file to copy into the workspace.
+The official [environment variable reference](https://docs.openclaw.ai/help/environment) is the supported operator contract. `.env.example` is a placeholder reference for a trusted global runtime file, not a file to copy into the workspace. Model IDs in this guide are configuration examples only; see [Compatibility and validated releases](compatibility.md).
 
 ## Use a trusted source
 

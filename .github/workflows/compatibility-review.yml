@@ -1,0 +1,20 @@
+name: Quarterly compatibility review
+
+on:
+  schedule:
+    - cron: '17 13 2 1,4,7,10 *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  create-review-issue:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Create quarterly review issue if none is open
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/create-compatibility-review.sh

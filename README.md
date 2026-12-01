@@ -43,6 +43,7 @@
 cd ~/Development
 git clone https://github.com/YOUR_USERNAME/fork-my-stack.git
 cd fork-my-stack
+git checkout v0.1.0
 
 # 2) Create the workspace and a schema-valid starter config
 chmod +x setup.sh
@@ -75,7 +76,9 @@ Run the isolated installer regression tests with `tests/setup_test.sh`.
 
 To use an OS-managed service instead of a foreground process, use `openclaw gateway install`, `openclaw gateway restart`, `openclaw gateway status --require-rpc`, and `openclaw gateway stop`.
 
-Compatibility: this quick start and `config/openclaw.json` are validated with OpenClaw 2026.11.11. Other versions are not covered; run `openclaw config schema` to inspect the schema for your installed version.
+Compatibility: the quick start and `config/openclaw.json` are validated with OpenClaw 2026.11.11 on the CI operating systems listed in the [compatibility matrix](guides/compatibility.md). Other versions, Ollama releases, and model tags are not compatibility claims. Run `openclaw config schema` to inspect the schema for your installed version.
+
+See [Upgrade, rollback, backup, restore, and uninstall](guides/upgrade-and-recovery.md) before changing an existing installation. The [changelog](CHANGELOG.md) records validated repository changes, and the [release maintenance process](guides/release-maintenance.md) schedules quarterly compatibility reviews.
 
 ### CI and local validation
 
@@ -118,6 +121,8 @@ You (any device) → Channels (WhatsApp/Telegram/Slack/Discord) → OpenClaw Gat
                                                     MCP Tools │ Cron Jobs │ Memory │ Sub-agents
 ```
 
+The shared configuration examples use `anthropic/claude-opus-4-6` for the primary model, `openai/gpt-4.1` for a frontier fallback, `openai-codex/gpt-5.3-codex` for coding policy examples, and `ollama/phi4:14b`, `ollama/gemma3:27b`, and `ollama/qwen3:30b` for local policy examples. These IDs are not maintainer-validated model recommendations. See [Substitute a model safely](guides/compatibility.md#substitute-a-model-safely).
+
 ---
 
 ## 📦 What's Inside
@@ -125,6 +130,7 @@ You (any device) → Channels (WhatsApp/Telegram/Slack/Discord) → OpenClaw Gat
 | Path | Type | Purpose |
 |---|---|---|
 | `README.md` | File | Main setup + architecture + docs index |
+| `CHANGELOG.md` | File | Validated changes by tagged release |
 | `LICENSE` | File | MIT license |
 | `.gitignore` | File | Git ignore rules |
 | `.env.example` | File | Supported gateway variables for a trusted global dotenv file |
@@ -140,6 +146,9 @@ You (any device) → Channels (WhatsApp/Telegram/Slack/Discord) → OpenClaw Gat
 | `workspace/HEARTBEAT.md` | File | Periodic check instructions |
 | `workspace/memory/` | Directory | Daily memory/log files |
 | `guides/` | Directory | Practical setup and strategy docs |
+| `guides/compatibility.md` | File | Tested versions and model validation status |
+| `guides/upgrade-and-recovery.md` | File | Upgrade, rollback, restore, and uninstall procedures |
+| `guides/release-maintenance.md` | File | Quarterly review and release process |
 | `guides/ollama-setup.md` | File | Local model setup |
 | `guides/multi-model-routing.md` | File | Model routing strategy |
 | `guides/mcp-servers.md` | File | MCP server catalog |
@@ -158,8 +167,8 @@ You (any device) → Channels (WhatsApp/Telegram/Slack/Discord) → OpenClaw Gat
 |---|---|---|
 | OpenClaw runtime | ✅ Run locally | Optional hosted infra |
 | Ollama local model | ✅ $0/token on your hardware | GPU cloud if you outsource |
-| Frontier model (Opus / GPT-4) | ❌ | API usage based |
-| Coding model (Codex-family) | ❌ | API usage based |
+| Frontier model (`claude-opus-4-6` / `gpt-4.1` examples) | ❌ | API usage based |
+| Coding model (`gpt-5.3-codex` example) | ❌ | API usage based |
 | Messaging channels | ⚠️ Some free/dev tiers | Provider/API pricing |
 | MCP servers | ✅ Self-host OSS servers | Managed services / external APIs |
 
@@ -187,6 +196,9 @@ You (any device) → Channels (WhatsApp/Telegram/Slack/Discord) → OpenClaw Gat
 
 ## 📚 Guides
 
+- [Compatibility and Validated Releases](guides/compatibility.md)
+- [Upgrade, Rollback, Backup, Restore, and Uninstall](guides/upgrade-and-recovery.md)
+- [Release Maintenance](guides/release-maintenance.md)
 - [Safe Environment Variables and Secrets](guides/secrets.md)
 - [Ollama Setup](guides/ollama-setup.md)
 - [Multi-Model Routing](guides/multi-model-routing.md)
