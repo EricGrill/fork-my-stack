@@ -3,6 +3,10 @@
 {
   agents: {
     defaults: {
+      // Example model only. See guides/compatibility.md for validation status.
+      model: {
+        primary: "anthropic/claude-opus-4-6",
+      },
       workspace: "~/.openclaw/workspace",
     },
   },

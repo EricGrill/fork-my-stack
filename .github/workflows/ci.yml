@@ -33,6 +33,8 @@ jobs:
         run: ./scripts/validate.sh
       - name: Run installer regression tests
         run: ./tests/setup_test.sh
+      - name: Test quarterly review scheduling contract
+        run: ./tests/compatibility_review_test.sh
 
   smoke:
     name: Smoke test (${{ matrix.os }})

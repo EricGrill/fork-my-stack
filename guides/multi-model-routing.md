@@ -12,7 +12,7 @@ If you route poorly, you get:
 - slow feedback loops
 - lower trust in agent output
 
-This guide is the practical routing system I use in Fork My Stack.
+This guide is the practical routing system I use in Fork My Stack. All model IDs below are configuration examples, not maintainer-validated compatibility claims. Follow [model substitution and validation](compatibility.md#substitute-a-model-safely) when replacing them with current provider tags.
 
 ## The core routing philosophy
 
